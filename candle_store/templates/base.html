@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Candle Store{% endblock %}</title>
+
+    <!-- CSS Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='logo.JPG') }}" type="image/x-icon">
+
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="Discover handcrafted candles for every mood at Candle Store.">
+    <meta property="og:title" content="Candle Store">
+    <meta property="og:description" content="Discover handcrafted candles for every mood at Candle Store.">
+    <meta property="og:image" content="{{ url_for('static', filename='logo.JPG') }}">
+    <meta property="og:url" content="{{ request.url }}">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <!-- Preload Fonts for Performance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+</head>
+<body>
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Header/Navbar -->
+    <header class="navbar">
+        <div class="container">
+            <div class="navbar-container">
+                <a href="{{ url_for('home') }}" class="navbar-logo">
+                    <img src="{{ url_for('static', filename='logo.JPG') }}" alt="Candle Store Logo">
+                    <span>Candle Store</span>
+                </a>
+
+                <nav class="navbar-links">
+                    <ul>
+                        <li><a href="{{ url_for('home') }}" class="{{ 'active' if request.endpoint == 'home' else '' }}">
+                            <i class="fas fa-home"></i> Home
+                        </a></li>
+                        <li><a href="{{ url_for('shop') }}" class="{{ 'active' if request.endpoint == 'shop' else '' }}">
+                            <i class="fas fa-store"></i> Shop
+                        </a></li>
+                        <li><a href="{{ url_for('about') }}" class="{{ 'active' if request.endpoint == 'about' else '' }}">
+                            <i class="fas fa-info-circle"></i> About
+                        </a></li>
+                        <li><a href="{{ url_for('blog') }}" class="{{ 'active' if request.endpoint == 'blog' else '' }}">
+                            <i class="fas fa-blog"></i> Blog
+                        </a></li>
+                        
+                        {% if session.username %}
+                            <li><a href="{{ url_for('cart') }}" class="{{ 'active' if request.endpoint == 'cart' else '' }}">
+                                <i class="fas fa-shopping-cart"></i> Cart
+                                {% if session.cart %}
+                                    <span class="badge badge-sale">{{ session.cart|length }}</span>
+                                {% endif %}
+                            </a></li>
+                            <li class="dropdown">
+                                <a href="#" class="dropdown-toggle">
+                                    <i class="fas fa-user"></i> {{ session.username }}
+                                </a>
+                                <div class="dropdown-menu">
+                                    <a href="{{ url_for('profile') }}">
+                                        <i class="fas fa-user-circle"></i> Profile
+                                    </a>
+                                    <a href="{{ url_for('my_orders') }}">
+                                        <i class="fas fa-box"></i> My Orders
+                                    </a>
+                                    {% if session.is_admin %}
+                                        <a href="{{ url_for('admin_dashboard') }}">
+                                            <i class="fas fa-cog"></i> Admin
+                                        </a>
+                                    {% endif %}
+                                    <div class="dropdown-divider"></div>
+                                    <a href="{{ url_for('auth.logout') }}">
+                                        <i class="fas fa-sign-out-alt"></i> Logout
+                                    </a>
+                                </div>
+                            </li>
+                        {% else %}
+                            <li><a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-small">
+                                <i class="fas fa-sign-in-alt"></i> Login
+                            </a></li>
+                            <li><a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-small">
+                                <i class="fas fa-user-plus"></i> Register
+                            </a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3><i class="fas fa-candle"></i> Candle Store</h3>
+                    <p>Discover the perfect candle for every moment. Handcrafted with love and premium ingredients.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-facebook"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-pinterest"></i></a>
+                    </div>
+                </div>
+                
+                <div class="footer-section">
+                    <h3>Quick Links</h3>
+                    <a href="{{ url_for('home') }}">Home</a>
+                    <a href="{{ url_for('shop') }}">Shop</a>
+                    <a href="{{ url_for('about') }}">About</a>
+                    <a href="{{ url_for('blog') }}">Blog</a>
+                </div>
+                
+                <div class="footer-section">
+                    <h3>Customer Service</h3>
+                    <a href="#">Contact Us</a>
+                    <a href="#">Shipping Info</a>
+                    <a href="#">Returns & Exchanges</a>
+                    <a href="#">FAQ</a>
+                </div>
+                
+                <div class="footer-section">
+                    <h3>Legal</h3>
+                    <a href="#">Privacy Policy</a>
+                    <a href="#">Terms of Service</a>
+                    <a href="#">Cookie Policy</a>
+                    <a href="#">Accessibility</a>
+                </div>
+            </div>
+            
+            <div class="footer-bottom">
+                <p>&copy; 2025 Candle Store. All rights reserved. | Handcrafted with <i class="fas fa-heart" style="color: var(--error);"></i></p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // Dropdown functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const dropdowns = document.querySelectorAll('.dropdown');
+            
+            dropdowns.forEach(dropdown => {
+                const toggle = dropdown.querySelector('.dropdown-toggle');
+                const menu = dropdown.querySelector('.dropdown-menu');
+                
+                toggle.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    menu.classList.toggle('show');
+                });
+                
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function(e) {
+                    if (!dropdown.contains(e.target)) {
+                        menu.classList.remove('show');
+                    }
+                });
+            });
+            
+            // Auto-hide flash messages
+            const flashMessages = document.querySelectorAll('.flash-message');
+            flashMessages.forEach(message => {
+                setTimeout(() => {
+                    message.style.opacity = '0';
+                    setTimeout(() => {
+                        message.remove();
+                    }, 300);
+                }, 5000);
+            });
+        });
+    </script>
+
+    <style>
+        /* Dropdown Styles */
+        .dropdown {
+            position: relative;
+        }
+        
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: var(--surface-color);
+            border: 1px solid var(--outline);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            min-width: 200px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all var(--transition-fast);
+            z-index: 1000;
+        }
+        
+        .dropdown-menu.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        
+        .dropdown-menu a {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+            padding: var(--spacing-md);
+            color: var(--on-surface);
+            text-decoration: none;
+            transition: all var(--transition-fast);
+        }
+        
+        .dropdown-menu a:hover {
+            background: var(--surface-variant);
+            color: var(--primary-color);
+        }
+        
+        .dropdown-divider {
+            height: 1px;
+            background: var(--outline);
+            margin: var(--spacing-sm) 0;
+        }
+        
+        /* Social Links */
+        .social-links {
+            display: flex;
+            gap: var(--spacing-md);
+            margin-top: var(--spacing-lg);
+        }
+        
+        .social-links a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            background: var(--surface-variant);
+            color: var(--on-surface-variant);
+            border-radius: var(--radius-md);
+            transition: all var(--transition-fast);
+        }
+        
+        .social-links a:hover {
+            background: var(--primary-color);
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        /* Badge for cart count */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 var(--spacing-xs);
+            background: var(--error);
+            color: white;
+            border-radius: 10px;
+            font-size: var(--font-size-xs);
+            font-weight: 600;
+            margin-left: var(--spacing-xs);
+        }
+        
+        /* Mobile menu toggle */
+        .mobile-menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--on-surface);
+            font-size: var(--font-size-xl);
+            cursor: pointer;
+        }
+        
+        @media (max-width: 768px) {
+            .mobile-menu-toggle {
+                display: block;
+            }
+            
+            .navbar-links {
+                display: none;
+            }
+            
+            .navbar-links.active {
+                display: block;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background: var(--surface-color);
+                border-top: 1px solid var(--outline);
+                padding: var(--spacing-lg);
+                box-shadow: var(--shadow-lg);
+            }
+            
+            .navbar-links.active ul {
+                flex-direction: column;
+                gap: var(--spacing-md);
+            }
+            
+            .dropdown-menu {
+                position: static;
+                opacity: 1;
+                visibility: visible;
+                transform: none;
+                box-shadow: none;
+                border: none;
+                margin-top: var(--spacing-sm);
+            }
+        }
+    </style>
+</body>
+</html>

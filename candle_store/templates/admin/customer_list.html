@@ -1,0 +1,415 @@
+{% extends 'base.html' %}
+
+{% block title %}Customer Management - Admin{% endblock %}
+
+{% block content %}
+<div class="admin-theme">
+<div class="admin-container">
+    <div class="admin-header">
+        <h1><i class="fas fa-users"></i> Customer Management</h1>
+        <p>Manage your customer database and insights</p>
+    </div>
+
+    <!-- Customer Statistics -->
+    <div class="stats-grid">
+        <div class="admin-stats-card">
+            <div class="stat-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ stats.total_customers }}</h3>
+                <p>Total Customers</p>
+            </div>
+        </div>
+        <div class="admin-stats-card success">
+            <div class="stat-icon">
+                <i class="fas fa-user-plus"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ stats.new_customers }}</h3>
+                <p>New This Month</p>
+            </div>
+        </div>
+        <div class="admin-stats-card warning">
+            <div class="stat-icon">
+                <i class="fas fa-user-check"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ stats.active_customers }}</h3>
+                <p>Active (30 days)</p>
+            </div>
+        </div>
+        <div class="admin-stats-card error">
+            <div class="stat-icon">
+                <i class="fas fa-dollar-sign"></i>
+            </div>
+            <div class="stat-content">
+                <h3>₹{{ "%.2f"|format(stats.avg_clv) }}</h3>
+                <p>Avg Customer Value</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters and Search -->
+    <div class="filters-section">
+        <form method="GET" class="filters-form">
+            <div class="filter-group">
+                <input type="text" name="search" placeholder="Search customers..." value="{{ search }}" class="form-control">
+            </div>
+            <div class="filter-group">
+                <select name="segment" class="form-control">
+                    <option value="">All Segments</option>
+                    <option value="vip" {% if segment == 'vip' %}selected{% endif %}>VIP Customers</option>
+                    <option value="regular" {% if segment == 'regular' %}selected{% endif %}>Regular Customers</option>
+                    <option value="new" {% if segment == 'new' %}selected{% endif %}>New Customers</option>
+                    <option value="inactive" {% if segment == 'inactive' %}selected{% endif %}>Inactive Customers</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <select name="sort" class="form-control">
+                    <option value="created_at" {% if sort_by == 'created_at' %}selected{% endif %}>Date Joined</option>
+                    <option value="total_spent" {% if sort_by == 'total_spent' %}selected{% endif %}>Total Spent</option>
+                    <option value="total_orders" {% if sort_by == 'total_orders' %}selected{% endif %}>Total Orders</option>
+                    <option value="last_order" {% if sort_by == 'last_order' %}selected{% endif %}>Last Order</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <select name="order" class="form-control">
+                    <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>Descending</option>
+                    <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>Ascending</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-search"></i> Filter
+            </button>
+        </form>
+        
+        <div class="actions-group">
+            <a href="{{ url_for('admin_customers.export_customers') }}" class="btn btn-secondary">
+                <i class="fas fa-download"></i> Export CSV
+            </a>
+            <a href="{{ url_for('admin_customers.customer_segments') }}" class="btn btn-outline">
+                <i class="fas fa-chart-pie"></i> View Segments
+            </a>
+        </div>
+    </div>
+
+    <!-- Customer List -->
+    <div class="customer-list">
+        {% if customers %}
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Contact</th>
+                        <th>Orders</th>
+                        <th>Total Spent</th>
+                        <th>Last Order</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for customer in customers %}
+                    <tr>
+                        <td>
+                            <div class="customer-info">
+                                <div class="customer-name">
+                                    <strong>{{ customer.username }}</strong>
+                                    {% if customer.first_name or customer.last_name %}
+                                        <span class="real-name">({{ customer.first_name or '' }} {{ customer.last_name or '' }})</span>
+                                    {% endif %}
+                                </div>
+                                <div class="customer-meta">
+                                    <span class="join-date">Joined {{ customer.created_at.strftime('%Y-%m-%d') if customer.created_at else 'N/A' }}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="contact-info">
+                                <div>{{ customer.email }}</div>
+                                {% if customer.phone %}
+                                    <div class="phone">{{ customer.phone }}</div>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="order-count">{{ customer.total_orders or 0 }}</span>
+                        </td>
+                        <td>
+                            <span class="total-spent">₹{{ "%.2f"|format(customer.total_spent or 0) }}</span>
+                        </td>
+                        <td>
+                            {% if customer.last_order_date and customer.last_order_date != 'None' and customer.last_order_date != '' %}
+                                {% if customer.last_order_date is string %}
+                                    <span class="last-order">{{ customer.last_order_date }}</span>
+                                {% else %}
+                                    <span class="last-order">{{ customer.last_order_date.strftime('%Y-%m-%d') }}</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="no-orders">No orders</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="status-badge {% if customer.is_active %}active{% else %}inactive{% endif %}">
+                                {% if customer.is_active %}Active{% else %}Inactive{% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{{ url_for('admin_customers.customer_detail', customer_id=customer.id) }}" 
+                                   class="btn btn-sm btn-primary" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{{ url_for('admin_customers.edit_customer', customer_id=customer.id) }}" 
+                                   class="btn btn-sm btn-secondary" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-users"></i>
+            <h3>No customers found</h3>
+            <p>Try adjusting your search criteria or filters.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+</div>
+
+<style>
+.admin-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+.admin-header {
+    text-align: center;
+    margin-bottom: 3rem;
+}
+
+.admin-header h1 {
+    color: var(--primary-color);
+    margin-bottom: 0.5rem;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+}
+
+.stat-card {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    border-left: 4px solid var(--primary-color);
+}
+
+.stat-icon {
+    font-size: 2rem;
+    color: var(--primary-color);
+}
+
+.stat-content h3 {
+    font-size: 1.5rem;
+    margin: 0 0 0.25rem 0;
+    color: var(--primary-color);
+}
+
+.stat-content p {
+    margin: 0;
+    color: #6b7280;
+    font-size: 0.9rem;
+}
+
+.filters-section {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 1rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.filters-form {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.filter-group {
+    flex: 1;
+    min-width: 150px;
+}
+
+.filter-group input,
+.filter-group select {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    background: white;
+}
+
+.actions-group {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.customer-list {
+    background: white;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.admin-table th {
+    background: #f9fafb;
+    padding: 1rem;
+    text-align: left;
+    font-weight: 600;
+    color: #374151;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.admin-table td {
+    padding: 1rem;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.admin-table tr:hover {
+    background: #f9fafb;
+}
+
+.customer-info .customer-name {
+    margin-bottom: 0.25rem;
+}
+
+.customer-info .real-name {
+    color: #6b7280;
+    font-weight: normal;
+}
+
+.customer-info .customer-meta {
+    font-size: 0.8rem;
+    color: #9ca3af;
+}
+
+.contact-info {
+    font-size: 0.9rem;
+}
+
+.contact-info .phone {
+    color: #6b7280;
+    margin-top: 0.25rem;
+}
+
+.order-count {
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+.total-spent {
+    font-weight: 600;
+    color: #10B981;
+}
+
+.last-order {
+    font-size: 0.9rem;
+    color: #6b7280;
+}
+
+.no-orders {
+    font-size: 0.9rem;
+    color: #9ca3af;
+    font-style: italic;
+}
+
+.status-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.status-badge.active {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.status-badge.inactive {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.btn-sm {
+    padding: 0.5rem;
+    font-size: 0.8rem;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: #6b7280;
+}
+
+.empty-state i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    color: #d1d5db;
+}
+
+.empty-state h3 {
+    margin-bottom: 0.5rem;
+    color: #374151;
+}
+
+@media (max-width: 768px) {
+    .filters-form {
+        flex-direction: column;
+    }
+    
+    .filter-group {
+        min-width: auto;
+    }
+    
+    .actions-group {
+        flex-direction: column;
+    }
+    
+    .admin-table {
+        font-size: 0.9rem;
+    }
+    
+    .admin-table th,
+    .admin-table td {
+        padding: 0.75rem 0.5rem;
+    }
+}
+</style>
+{% endblock %} 

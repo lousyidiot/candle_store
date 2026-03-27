@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    <h2>Order Confirmation</h2>
+    <p>Thank you, {{ name }}! Your order has been placed successfully.</p>
+    <p>Shipping Address: {{ address }}</p>
+    <h3>Order Summary</h3>
+    <ul>
+        {% for item in items %}
+                            <li>{{ item['name'] }} - ₹{{ item['price'] }}</li>
+        {% endfor %}
+    </ul>
+            <p><strong>Total: ₹{{ total }}</strong></p>
+    <a href="{{ url_for('home') }}">Return to Home</a>
+
+    <div class="order-details">
+        <div class="detail-row">
+            <span class="label">Order Number:</span>
+            <span class="value">{{ order.order_number }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="label">Order Date:</span>
+            <span class="value">{{ order.created_at.strftime('%B %d, %Y') if order.created_at else 'N/A' }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="label">Status:</span>
+            <span class="value status-{{ order.status }}">{{ order.status.title() }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="label">Subtotal:</span>
+            <span class="value">₹{{ "%.0f"|format(order.subtotal * 83) }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="label">Tax:</span>
+            <span class="value">₹{{ "%.0f"|format(order.tax_amount * 83) }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="label">Shipping:</span>
+            <span class="value">₹{{ "%.0f"|format(order.shipping_amount * 83) }}</span>
+        </div>
+        <div class="detail-row total">
+            <span class="label">Total:</span>
+            <span class="value">₹{{ "%.0f"|format(order.total * 83) }}</span>
+        </div>
+    </div>
+{% endblock %}

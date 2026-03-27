@@ -1,0 +1,645 @@
+{% extends 'base.html' %}
+
+{% block title %}Order Management - Admin{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="admin-header">
+        <h1><i class="fas fa-shopping-cart"></i> Order Management</h1>
+        <p>Manage and track all customer orders</p>
+    </div>
+
+    <!-- Order Statistics -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-shopping-cart"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ stats.total_orders }}</h3>
+                <p>Total Orders</p>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ stats.pending_orders }}</h3>
+                <p>Pending</p>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-truck"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ stats.shipped_orders }}</h3>
+                <p>Shipped</p>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-dollar-sign"></i>
+            </div>
+            <div class="stat-content">
+                <h3>₹{{ "%.2f"|format(stats.total_revenue) }}</h3>
+                <p>Total Revenue</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters and Search -->
+    <div class="filters-section">
+        <form method="GET" class="filters-form">
+            <div class="filter-group">
+                <input type="text" name="search" placeholder="Search orders..." value="{{ search }}" class="form-control">
+            </div>
+            <div class="filter-group">
+                <select name="status" class="form-control">
+                    <option value="">All Statuses</option>
+                    <option value="pending" {% if status == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="confirmed" {% if status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+                    <option value="processing" {% if status == 'processing' %}selected{% endif %}>Processing</option>
+                    <option value="shipped" {% if status == 'shipped' %}selected{% endif %}>Shipped</option>
+                    <option value="delivered" {% if status == 'delivered' %}selected{% endif %}>Delivered</option>
+                    <option value="cancelled" {% if status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <select name="payment_status" class="form-control">
+                    <option value="">All Payment Statuses</option>
+                    <option value="pending" {% if payment_status == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="paid" {% if payment_status == 'paid' %}selected{% endif %}>Paid</option>
+                    <option value="failed" {% if payment_status == 'failed' %}selected{% endif %}>Failed</option>
+                    <option value="refunded" {% if payment_status == 'refunded' %}selected{% endif %}>Refunded</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <input type="date" name="date_from" placeholder="From Date" value="{{ date_from }}" class="form-control">
+            </div>
+            <div class="filter-group">
+                <input type="date" name="date_to" placeholder="To Date" value="{{ date_to }}" class="form-control">
+            </div>
+            <div class="filter-group">
+                <select name="sort" class="form-control">
+                    <option value="created_at" {% if sort_by == 'created_at' %}selected{% endif %}>Order Date</option>
+                    <option value="total" {% if sort_by == 'total' %}selected{% endif %}>Total Amount</option>
+                    <option value="customer" {% if sort_by == 'customer' %}selected{% endif %}>Customer Name</option>
+                    <option value="status" {% if sort_by == 'status' %}selected{% endif %}>Status</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <select name="order" class="form-control">
+                    <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>Descending</option>
+                    <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>Ascending</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-search"></i> Filter
+            </button>
+        </form>
+        
+        <div class="actions-group">
+            <a href="{{ url_for('admin_orders.export_orders') }}" class="btn btn-secondary">
+                <i class="fas fa-download"></i> Export CSV
+            </a>
+            <button onclick="showBulkUpdateModal()" class="btn btn-outline">
+                <i class="fas fa-edit"></i> Bulk Update
+            </button>
+        </div>
+    </div>
+
+    <!-- Order List -->
+    <div class="order-list">
+        {% if orders %}
+        <form id="bulkForm" method="POST" action="{{ url_for('admin_orders.bulk_update_orders') }}">
+            <div class="table-responsive">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>
+                                <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+                            </th>
+                            <th>Order</th>
+                            <th>Customer</th>
+                            <th>Items</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Payment</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                        <tr>
+                            <td>
+                                <input type="checkbox" name="order_ids" value="{{ order.id }}" class="order-checkbox">
+                            </td>
+                            <td>
+                                <div class="order-info">
+                                    <div class="order-number">
+                                        <strong>{{ order.order_number }}</strong>
+                                    </div>
+                                    <div class="order-meta">
+                                        <span class="item-count">{{ order.item_count }} items</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="customer-info">
+                                    <div class="customer-name">{{ order.customer_name }}</div>
+                                    <div class="customer-email">{{ order.customer_email }}</div>
+                                    {% if order.username %}
+                                        <div class="customer-username">@{{ order.username }}</div>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                <div class="product-names">
+                                    {% if order.product_names %}
+                                        {{ order.product_names[:50] }}{% if order.product_names|length > 50 %}...{% endif %}
+                                    {% else %}
+                                        <span class="no-items">No items</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                <span class="order-total">₹{{ "%.2f"|format(order.total) }}</span>
+                            </td>
+                            <td>
+                                <span class="status-badge status-{{ order.status }}">
+                                    {{ order.status|title }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="payment-badge payment-{{ order.payment_status }}">
+                                    {{ order.payment_status|title }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="order-date">
+                                    <div>{{ order.created_at.strftime('%Y-%m-%d') if order.created_at else 'N/A' }}</div>
+                                    <div class="time">{{ order.created_at.strftime('%H:%M') if order.created_at else '' }}</div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <a href="{{ url_for('admin_orders.order_detail', order_id=order.id) }}" 
+                                       class="btn btn-sm btn-primary" title="View Details">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    {% if order.payment_status == 'paid' and order.status != 'refunded' %}
+                                    <a href="{{ url_for('admin_orders.process_refund', order_id=order.id) }}" 
+                                       class="btn btn-sm btn-warning" title="Process Refund">
+                                        <i class="fas fa-undo"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </form>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-shopping-cart"></i>
+            <h3>No orders found</h3>
+            <p>Try adjusting your search criteria or filters.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Bulk Update Modal -->
+<div id="bulkUpdateModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Bulk Update Orders</h3>
+            <span class="close" onclick="closeBulkUpdateModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <p>Update status for <span id="selectedCount">0</span> selected orders:</p>
+            <select id="bulkStatus" name="bulk_status" class="form-control">
+                <option value="">Select Status</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="processing">Processing</option>
+                <option value="shipped">Shipped</option>
+                <option value="delivered">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+            </select>
+        </div>
+        <div class="modal-footer">
+            <button onclick="closeBulkUpdateModal()" class="btn btn-secondary">Cancel</button>
+            <button onclick="submitBulkUpdate()" class="btn btn-primary">Update Orders</button>
+        </div>
+    </div>
+</div>
+
+<style>
+.admin-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+.admin-header {
+    text-align: center;
+    margin-bottom: 3rem;
+}
+
+.admin-header h1 {
+    color: var(--primary-color);
+    margin-bottom: 0.5rem;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+}
+
+.stat-card {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    border-left: 4px solid var(--primary-color);
+}
+
+.stat-icon {
+    font-size: 2rem;
+    color: var(--primary-color);
+}
+
+.stat-content h3 {
+    font-size: 1.5rem;
+    margin: 0 0 0.25rem 0;
+    color: var(--primary-color);
+}
+
+.stat-content p {
+    margin: 0;
+    color: #6b7280;
+    font-size: 0.9rem;
+}
+
+.filters-section {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 1rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.filters-form {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.filter-group {
+    flex: 1;
+    min-width: 150px;
+}
+
+.filter-group input,
+.filter-group select {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    background: white;
+}
+
+.actions-group {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.order-list {
+    background: white;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.admin-table th {
+    background: #f9fafb;
+    padding: 1rem;
+    text-align: left;
+    font-weight: 600;
+    color: #374151;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.admin-table td {
+    padding: 1rem;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.admin-table tr:hover {
+    background: #f9fafb;
+}
+
+.order-info .order-number {
+    margin-bottom: 0.25rem;
+}
+
+.order-info .order-meta {
+    font-size: 0.8rem;
+    color: #9ca3af;
+}
+
+.customer-info .customer-name {
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.customer-info .customer-email {
+    font-size: 0.9rem;
+    color: #6b7280;
+}
+
+.customer-info .customer-username {
+    font-size: 0.8rem;
+    color: #9ca3af;
+}
+
+.product-names {
+    font-size: 0.9rem;
+    color: #6b7280;
+    max-width: 200px;
+}
+
+.no-items {
+    font-style: italic;
+    color: #9ca3af;
+}
+
+.order-total {
+    font-weight: 600;
+    color: #10B981;
+}
+
+.status-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.status-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.status-confirmed {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.status-processing {
+    background: #e0e7ff;
+    color: #3730a3;
+}
+
+.status-shipped {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.status-delivered {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-cancelled {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.payment-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.payment-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.payment-paid {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.payment-failed {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.payment-refunded {
+    background: #f3e8ff;
+    color: #7c3aed;
+}
+
+.order-date {
+    font-size: 0.9rem;
+}
+
+.order-date .time {
+    color: #6b7280;
+    font-size: 0.8rem;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.btn-sm {
+    padding: 0.5rem;
+    font-size: 0.8rem;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: #6b7280;
+}
+
+.empty-state i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    color: #d1d5db;
+}
+
+.empty-state h3 {
+    margin-bottom: 0.5rem;
+    color: #374151;
+}
+
+/* Modal Styles */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.modal-content {
+    background-color: white;
+    margin: 15% auto;
+    padding: 0;
+    border-radius: 1rem;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: 0 20px 25px rgba(0, 0, 0, 0.1);
+}
+
+.modal-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    margin: 0;
+    color: var(--primary-color);
+}
+
+.close {
+    color: #aaa;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.close:hover {
+    color: #000;
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.modal-footer {
+    padding: 1.5rem;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+}
+
+@media (max-width: 768px) {
+    .filters-form {
+        flex-direction: column;
+    }
+    
+    .filter-group {
+        min-width: auto;
+    }
+    
+    .actions-group {
+        flex-direction: column;
+    }
+    
+    .admin-table {
+        font-size: 0.9rem;
+    }
+    
+    .admin-table th,
+    .admin-table td {
+        padding: 0.75rem 0.5rem;
+    }
+}
+</style>
+
+<script>
+function toggleSelectAll() {
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.order-checkbox');
+    
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = selectAll.checked;
+    });
+    
+    updateSelectedCount();
+}
+
+function updateSelectedCount() {
+    const checkboxes = document.querySelectorAll('.order-checkbox:checked');
+    document.getElementById('selectedCount').textContent = checkboxes.length;
+}
+
+function showBulkUpdateModal() {
+    const checkboxes = document.querySelectorAll('.order-checkbox:checked');
+    if (checkboxes.length === 0) {
+        alert('Please select at least one order to update.');
+        return;
+    }
+    
+    document.getElementById('bulkUpdateModal').style.display = 'block';
+    updateSelectedCount();
+}
+
+function closeBulkUpdateModal() {
+    document.getElementById('bulkUpdateModal').style.display = 'none';
+}
+
+function submitBulkUpdate() {
+    const status = document.getElementById('bulkStatus').value;
+    if (!status) {
+        alert('Please select a status to update.');
+        return;
+    }
+    
+    const form = document.getElementById('bulkForm');
+    const statusInput = document.createElement('input');
+    statusInput.type = 'hidden';
+    statusInput.name = 'bulk_status';
+    statusInput.value = status;
+    form.appendChild(statusInput);
+    
+    form.submit();
+}
+
+// Update selected count when checkboxes change
+document.addEventListener('change', function(e) {
+    if (e.target.classList.contains('order-checkbox')) {
+        updateSelectedCount();
+    }
+});
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('bulkUpdateModal');
+    if (event.target === modal) {
+        closeBulkUpdateModal();
+    }
+}
+</script>
+{% endblock %} 

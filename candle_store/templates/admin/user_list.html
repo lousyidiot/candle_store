@@ -1,0 +1,320 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Users - Candle Store{% endblock %}
+
+{% block content %}
+<div class="admin-theme">
+<div class="admin-container">
+    <div class="admin-header">
+        <h1>Admin Users Management</h1>
+        <p>Manage admin accounts and permissions</p>
+    </div>
+
+    <div class="actions-bar">
+        <a href="{{ url_for('admin_users.add_admin') }}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Add New Admin
+        </a>
+    </div>
+
+    <!-- Admin Users List -->
+    <div class="users-list">
+        {% if users %}
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Contact</th>
+                        <th>Status</th>
+                        <th>Admin Level</th>
+                        <th>Created</th>
+                        <th>Last Login</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr class="{% if not user.is_active %}inactive{% endif %}">
+                        <td>
+                            <div class="user-info">
+                                <div class="user-name">
+                                    <strong>{{ user.username }}</strong>
+                                    {% if user.first_name or user.last_name %}
+                                        <span class="full-name">
+                                            ({{ user.first_name or '' }} {{ user.last_name or '' }})
+                                        </span>
+                                    {% endif %}
+                                </div>
+                                <div class="user-meta">
+                                    {% if user.order_count > 0 %}
+                                        <span class="order-count">{{ user.order_count }} orders</span>
+                                    {% else %}
+                                        <span class="no-orders">No orders</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="contact-info">
+                                <div class="email">{{ user.email }}</div>
+                                {% if user.phone %}
+                                    <div class="phone">{{ user.phone }}</div>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            {% if user.is_active %}
+                                <span class="status-badge status-active">Active</span>
+                            {% else %}
+                                <span class="status-badge status-inactive">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="admin-level admin-{{ user.admin_level or 'admin' }}">
+                                {{ (user.admin_level or 'admin')|title }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="date-info">
+                                <div>{{ user.created_at.strftime('%Y-%m-%d') if user.created_at else 'N/A' }}</div>
+                                <div class="time">{{ user.created_at.strftime('%H:%M') if user.created_at else '' }}</div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if user.last_login %}
+                                <div class="date-info">
+                                    <div>{{ user.last_login.strftime('%Y-%m-%d') }}</div>
+                                    <div class="time">{{ user.last_login.strftime('%H:%M') }}</div>
+                                </div>
+                            {% else %}
+                                <span class="never-logged">Never</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{{ url_for('admin_users.edit_admin', user_id=user.id) }}" 
+                                   class="btn btn-sm btn-primary" title="Edit User">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{{ url_for('admin_users.change_admin_password', user_id=user.id) }}" 
+                                   class="btn btn-sm btn-warning" title="Change Password">
+                                    <i class="fas fa-key"></i>
+                                </a>
+                                {% if user.is_active %}
+                                    <form method="POST" action="{{ url_for('admin_users.delete_admin', user_id=user.id) }}" 
+                                          style="display: inline;" 
+                                          onsubmit="return confirm('Are you sure you want to deactivate this admin user?')">
+                                        <button type="submit" class="btn btn-sm btn-danger" title="Deactivate">
+                                            <i class="fas fa-user-slash"></i>
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <form method="POST" action="{{ url_for('admin_users.activate_admin', user_id=user.id) }}" 
+                                          style="display: inline;">
+                                        <button type="submit" class="btn btn-sm btn-success" title="Activate">
+                                            <i class="fas fa-user-check"></i>
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-users"></i>
+            <h3>No admin users found</h3>
+            <p>Get started by adding your first admin user.</p>
+            <a href="{{ url_for('admin_users.add_admin') }}" class="btn btn-primary">Add Admin User</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+</div>
+
+<style>
+.admin-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+.admin-header {
+    text-align: center;
+    margin-bottom: 3rem;
+}
+
+.admin-header h1 {
+    color: var(--primary-color);
+    margin-bottom: 0.5rem;
+}
+
+.actions-bar {
+    margin-bottom: 2rem;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.users-list {
+    background: white;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.admin-table th {
+    background: #f9fafb;
+    padding: 1rem;
+    text-align: left;
+    font-weight: 600;
+    color: #374151;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.admin-table td {
+    padding: 1rem;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.admin-table tr:hover {
+    background: #f9fafb;
+}
+
+.admin-table tr.inactive {
+    opacity: 0.6;
+}
+
+.user-info .user-name {
+    margin-bottom: 0.25rem;
+}
+
+.user-info .full-name {
+    font-weight: normal;
+    color: #6b7280;
+    font-size: 0.9rem;
+}
+
+.user-info .user-meta {
+    font-size: 0.8rem;
+    color: #9ca3af;
+}
+
+.contact-info .email {
+    font-weight: 500;
+    margin-bottom: 0.25rem;
+}
+
+.contact-info .phone {
+    font-size: 0.9rem;
+    color: #6b7280;
+}
+
+.status-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.status-active {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-inactive {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.admin-level {
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.admin-admin {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.admin-super_admin {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.date-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.date-info .time {
+    font-size: 0.8rem;
+    color: #6b7280;
+}
+
+.never-logged {
+    color: #9ca3af;
+    font-style: italic;
+    font-size: 0.9rem;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+}
+
+.empty-state i {
+    font-size: 4rem;
+    color: #d1d5db;
+    margin-bottom: 1rem;
+}
+
+.empty-state h3 {
+    margin-bottom: 0.5rem;
+    color: #374151;
+}
+
+.empty-state p {
+    color: #6b7280;
+    margin-bottom: 2rem;
+}
+
+@media (max-width: 768px) {
+    .admin-table {
+        font-size: 0.9rem;
+    }
+    
+    .admin-table th,
+    .admin-table td {
+        padding: 0.75rem 0.5rem;
+    }
+    
+    .action-buttons {
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+    
+    .action-buttons .btn {
+        width: 100%;
+    }
+}
+</style>
+{% endblock %} 

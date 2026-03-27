@@ -1,0 +1,96 @@
+/* ===== Admin Dashboard Enhancements ===== */
+
+/* Admin Stats Cards */
+.admin-card {
+    border-radius: 16px;
+    padding: 2rem;
+    text-align: center;
+    color: #fff;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+
+.admin-card-primary {
+    background: linear-gradient(135deg, #6a11cb, #2575fc);
+}
+
+.admin-card-success {
+    background: linear-gradient(135deg, #00b09b, #96c93d);
+}
+
+.admin-card:hover {
+    transform: translateY(-4px);
+}
+
+/* Admin Table */
+.admin-table {
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.admin-table thead {
+    background-color: #3b3028;
+    color: #fff;
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 1rem;
+    vertical-align: middle;
+}
+
+.admin-table tbody tr:hover {
+    background-color: #f8f6f2;
+}
+
+/* Admin Action Buttons */
+.admin-btn {
+    padding: 0.4rem 0.9rem;
+    font-weight: 500;
+    font-size: 0.9rem;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: background 0.3s, transform 0.2s;
+    color: #fff;
+}
+
+.admin-btn-edit {
+    background-color: #f0ad4e;
+}
+
+.admin-btn-edit:hover {
+    background-color: #ec971f;
+    transform: scale(1.05);
+}
+
+.admin-btn-delete {
+    background-color: #d9534f;
+}
+
+.admin-btn-delete:hover {
+    background-color: #c9302c;
+    transform: scale(1.05);
+}
+
+/* Dashboard Table Title */
+.section-title {
+    font-size: 1.4rem;
+    margin: 2rem 0 1rem;
+    font-weight: 600;
+    color: #3b3028;
+}
+
+/* Responsive Fixes */
+@media (max-width: 768px) {
+    .admin-card {
+        margin-bottom: 1.5rem;
+    }
+
+    .admin-table th,
+    .admin-table td {
+        font-size: 0.85rem;
+    }
+}

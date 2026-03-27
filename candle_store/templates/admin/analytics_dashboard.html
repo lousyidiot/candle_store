@@ -1,0 +1,536 @@
+{% extends 'base.html' %}
+
+{% block title %}Analytics Dashboard - Admin{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="admin-header">
+        <h1><i class="fas fa-chart-line"></i> Analytics Dashboard</h1>
+        <p>Comprehensive insights into your candle store performance</p>
+    </div>
+
+    <!-- Key Metrics Cards -->
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <div class="metric-icon">
+                <i class="fas fa-dollar-sign"></i>
+            </div>
+            <div class="metric-content">
+                <h3>₹{{ "%.2f"|format(sales_data.total_revenue) }}</h3>
+                <p>Total Revenue</p>
+                <span class="metric-change {% if sales_data.revenue_growth >= 0 %}positive{% else %}negative{% endif %}">
+                    <i class="fas fa-{% if sales_data.revenue_growth >= 0 %}arrow-up{% else %}arrow-down{% endif %}"></i>
+                    {{ "%.1f"|format(sales_data.revenue_growth|abs) }}%
+                </span>
+            </div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-icon">
+                <i class="fas fa-shopping-cart"></i>
+            </div>
+            <div class="metric-content">
+                <h3>{{ sales_data.total_orders }}</h3>
+                <p>Total Orders</p>
+                <span class="metric-period">{{ sales_data.period }}</span>
+            </div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="metric-content">
+                <h3>{{ customer_data.total_customers }}</h3>
+                <p>Total Customers</p>
+                <span class="metric-subtitle">{{ customer_data.new_customers }} new this month</span>
+            </div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-icon">
+                <i class="fas fa-box"></i>
+            </div>
+            <div class="metric-content">
+                <h3>{{ product_data.total_products }}</h3>
+                <p>Total Products</p>
+                <span class="metric-subtitle">{{ inventory_data.low_stock }} low stock</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-grid">
+        <!-- Sales Chart -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3><i class="fas fa-chart-area"></i> Sales Trend</h3>
+                <div class="chart-controls">
+                    <select id="salesPeriod" onchange="updateSalesChart()">
+                        <option value="7">Last 7 days</option>
+                        <option value="30" selected>Last 30 days</option>
+                        <option value="90">Last 90 days</option>
+                    </select>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="salesChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Top Products Chart -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3><i class="fas fa-chart-bar"></i> Top Products</h3>
+            </div>
+            <div class="chart-container">
+                <canvas id="topProductsChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Analytics -->
+    <div class="analytics-grid">
+        <!-- Customer Analytics -->
+        <div class="analytics-card">
+            <div class="card-header">
+                <h3><i class="fas fa-users"></i> Customer Analytics</h3>
+            </div>
+            <div class="card-content">
+                <div class="stat-row">
+                    <span>Active Customers (30 days)</span>
+                    <span class="stat-value">{{ customer_data.total_customers }}</span>
+                </div>
+                <div class="stat-row">
+                    <span>New Customers (This Month)</span>
+                    <span class="stat-value">{{ customer_data.new_customers }}</span>
+                </div>
+                <div class="stat-row">
+                    <span>Average Customer Value</span>
+                    <span class="stat-value">₹{{ "%.2f"|format(sales_data.avg_order_value) }}</span>
+                </div>
+                
+                <h4>Top Customers</h4>
+                <div class="top-customers">
+                    {% for customer in customer_data.top_customers %}
+                    <div class="customer-item">
+                        <div class="customer-info">
+                            <strong>{{ customer.username }}</strong>
+                            <span>{{ customer.email }}</span>
+                        </div>
+                        <div class="customer-stats">
+                            <span>{{ customer.orders }} orders</span>
+                            <span class="amount">₹{{ "%.2f"|format(customer.total_spent or 0) }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Product Analytics -->
+        <div class="analytics-card">
+            <div class="card-header">
+                <h3><i class="fas fa-box"></i> Product Analytics</h3>
+            </div>
+            <div class="card-content">
+                <div class="stat-row">
+                    <span>Total Products</span>
+                    <span class="stat-value">{{ product_data.total_products }}</span>
+                </div>
+                <div class="stat-row">
+                    <span>Low Stock Items</span>
+                    <span class="stat-value warning">{{ inventory_data.low_stock }}</span>
+                </div>
+                <div class="stat-row">
+                    <span>Out of Stock</span>
+                    <span class="stat-value danger">{{ inventory_data.out_of_stock }}</span>
+                </div>
+                
+                <h4>Low Stock Alerts</h4>
+                <div class="stock-alerts">
+                    {% for product in product_data.low_stock_products %}
+                    <div class="stock-item">
+                        <span class="product-name">{{ product.name }}</span>
+                        <span class="stock-count">{{ product.stock_quantity }} left</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Inventory Analytics -->
+        <div class="analytics-card">
+            <div class="card-header">
+                <h3><i class="fas fa-warehouse"></i> Inventory Analytics</h3>
+            </div>
+            <div class="card-content">
+                <div class="stat-row">
+                    <span>Total Inventory Value</span>
+                    <span class="stat-value">₹{{ "%.2f"|format(inventory_data.total_value) }}</span>
+                </div>
+                <div class="stat-row">
+                    <span>Low Stock Items</span>
+                    <span class="stat-value warning">{{ inventory_data.low_stock }}</span>
+                </div>
+                <div class="stat-row">
+                    <span>Out of Stock</span>
+                    <span class="stat-value danger">{{ inventory_data.out_of_stock }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let salesChart, topProductsChart;
+
+// Initialize charts
+document.addEventListener('DOMContentLoaded', function() {
+    initializeSalesChart();
+    initializeTopProductsChart();
+});
+
+function initializeSalesChart() {
+    const ctx = document.getElementById('salesChart').getContext('2d');
+    salesChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Revenue',
+                data: [],
+                borderColor: '#8B5CF6',
+                backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                tension: 0.4
+            }, {
+                label: 'Orders',
+                data: [],
+                borderColor: '#F59E0B',
+                backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                tension: 0.4,
+                yAxisID: 'y1'
+            }]
+        },
+        options: {
+            responsive: true,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            scales: {
+                x: {
+                    display: true,
+                    title: {
+                        display: true,
+                        text: 'Date'
+                    }
+                },
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    title: {
+                        display: true,
+                        text: 'Revenue (₹)'
+                    }
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    title: {
+                        display: true,
+                        text: 'Orders'
+                    },
+                    grid: {
+                        drawOnChartArea: false,
+                    },
+                }
+            }
+        }
+    });
+}
+
+function initializeTopProductsChart() {
+    const ctx = document.getElementById('topProductsChart').getContext('2d');
+    topProductsChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: [],
+            datasets: [{
+                data: [],
+                backgroundColor: [
+                    '#8B5CF6',
+                    '#F59E0B',
+                    '#10B981',
+                    '#EF4444',
+                    '#3B82F6',
+                    '#8B5CF6',
+                    '#F59E0B',
+                    '#10B981',
+                    '#EF4444',
+                    '#3B82F6'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                }
+            }
+        }
+    });
+}
+
+function updateSalesChart() {
+    const days = document.getElementById('salesPeriod').value;
+    fetch(`/admin/analytics/api/sales-chart?days=${days}`)
+        .then(response => response.json())
+        .then(data => {
+            salesChart.data.labels = data.labels;
+            salesChart.data.datasets[0].data = data.revenue;
+            salesChart.data.datasets[1].data = data.orders;
+            salesChart.update();
+        });
+}
+
+function updateTopProductsChart() {
+    fetch('/admin/analytics/api/top-products')
+        .then(response => response.json())
+        .then(data => {
+            topProductsChart.data.labels = data.products;
+            topProductsChart.data.datasets[0].data = data.sales;
+            topProductsChart.update();
+        });
+}
+
+// Load initial data
+updateTopProductsChart();
+</script>
+
+<style>
+.admin-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+.admin-header {
+    text-align: center;
+    margin-bottom: 3rem;
+}
+
+.admin-header h1 {
+    color: var(--primary-color);
+    margin-bottom: 0.5rem;
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+}
+
+.metric-card {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    padding: 2rem;
+    border-radius: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 10px 25px rgba(139, 92, 246, 0.2);
+}
+
+.metric-icon {
+    font-size: 2.5rem;
+    opacity: 0.8;
+}
+
+.metric-content h3 {
+    font-size: 2rem;
+    margin: 0 0 0.5rem 0;
+}
+
+.metric-content p {
+    margin: 0 0 0.5rem 0;
+    opacity: 0.9;
+}
+
+.metric-change {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.metric-change.positive {
+    color: #10B981;
+}
+
+.metric-change.negative {
+    color: #EF4444;
+}
+
+.metric-period, .metric-subtitle {
+    font-size: 0.8rem;
+    opacity: 0.8;
+}
+
+.charts-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 2rem;
+    margin-bottom: 3rem;
+}
+
+.chart-card {
+    background: white;
+    border-radius: 1rem;
+    padding: 2rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.chart-header h3 {
+    color: var(--primary-color);
+    margin: 0;
+}
+
+.chart-controls select {
+    padding: 0.5rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    background: white;
+}
+
+.chart-container {
+    height: 300px;
+}
+
+.analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 2rem;
+}
+
+.analytics-card {
+    background: white;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.card-header {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    padding: 1.5rem;
+}
+
+.card-header h3 {
+    margin: 0;
+}
+
+.card-content {
+    padding: 1.5rem;
+}
+
+.stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.stat-row:last-child {
+    border-bottom: none;
+}
+
+.stat-value {
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+.stat-value.warning {
+    color: #F59E0B;
+}
+
+.stat-value.danger {
+    color: #EF4444;
+}
+
+.top-customers, .stock-alerts {
+    margin-top: 1rem;
+}
+
+.customer-item, .stock-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.customer-item:last-child, .stock-item:last-child {
+    border-bottom: none;
+}
+
+.customer-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.customer-info span {
+    font-size: 0.8rem;
+    color: #6b7280;
+}
+
+.customer-stats {
+    text-align: right;
+}
+
+.customer-stats span {
+    display: block;
+    font-size: 0.8rem;
+}
+
+.customer-stats .amount {
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+.stock-item .product-name {
+    font-weight: 500;
+}
+
+.stock-item .stock-count {
+    color: #EF4444;
+    font-weight: 600;
+}
+
+@media (max-width: 768px) {
+    .charts-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .metrics-grid {
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    }
+    
+    .analytics-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %} 

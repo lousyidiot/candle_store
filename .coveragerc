@@ -1,0 +1,16 @@
+[run]
+branch = True
+source = candle_store
+omit =
+    */venv/*
+    */tests/*
+    */__init__.py
+
+default_context = test
+
+[report]
+show_missing = True
+skip_covered = True
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.: 

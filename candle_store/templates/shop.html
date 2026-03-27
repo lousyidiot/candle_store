@@ -1,0 +1,371 @@
+{% extends 'base.html' %}
+
+{% block title %}Shop - Candle Store{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="container">
+        <div class="hero-content">
+            <h1>Shop Our Collection</h1>
+            <p>Discover handcrafted candles for every mood and occasion.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Search and Filter Section -->
+<section class="search-section">
+    <div class="container">
+        <form method="GET" action="{{ url_for('shop') }}" class="search-container">
+            <input type="text" 
+                   name="search" 
+                   placeholder="Search candles..." 
+                   value="{{ request.args.get('search', '') }}"
+                   class="search-input">
+            
+            <select name="category" class="filter-select">
+                <option value="">All Categories</option>
+                {% for category in categories %}
+                    <option value="{{ category.name }}" 
+                            {{ 'selected' if request.args.get('category') == category.name }}>
+                        {{ category.name }}
+                    </option>
+                {% endfor %}
+            </select>
+            
+            <select name="sort" class="filter-select">
+                <option value="name" {{ 'selected' if request.args.get('sort') == 'name' }}>Sort by Name</option>
+                <option value="price_low" {{ 'selected' if request.args.get('sort') == 'price_low' }}>Price: Low to High</option>
+                <option value="price_high" {{ 'selected' if request.args.get('sort') == 'price_high' }}>Price: High to Low</option>
+                <option value="newest" {{ 'selected' if request.args.get('sort') == 'newest' }}>Newest First</option>
+                <option value="featured" {{ 'selected' if request.args.get('sort') == 'featured' }}>Featured</option>
+            </select>
+            
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-search"></i> Search
+            </button>
+        </form>
+    </div>
+</section>
+
+<!-- Products Section -->
+<section class="section">
+    <div class="container">
+        <!-- Results Header -->
+        <div class="results-header mb-4">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2>Products</h2>
+                    <p class="text-sm">
+                        {% if products %}
+                            Showing {{ products|length }} product{{ 's' if products|length != 1 }}
+                            {% if request.args.get('search') %}
+                                for "{{ request.args.get('search') }}"
+                            {% endif %}
+                            {% if request.args.get('category') %}
+                                in {{ request.args.get('category') }}
+                            {% endif %}
+                        {% else %}
+                            No products found
+                        {% endif %}
+                    </p>
+                </div>
+                
+                {% if request.args.get('search') or request.args.get('category') %}
+                    <a href="{{ url_for('shop') }}" class="btn btn-outline btn-small">
+                        <i class="fas fa-times"></i> Clear Filters
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Products Grid -->
+        {% if products %}
+            <div class="grid">
+                {% for product in products %}
+                    <div class="product-card">
+                        <div class="product-image">
+                            <img src="{{ url_for('static', filename=product.image_url) }}"
+                                 alt="{{ product.name }}"
+                                 onerror="this.src='{{ url_for('static', filename='images/placeholder.jpg') }}'">
+                            
+                            <div class="product-badges">
+                                {% if product.sale_price %}
+                                    <span class="badge badge-sale">Sale</span>
+                                {% endif %}
+                                {% if product.is_featured %}
+                                    <span class="badge badge-featured">Featured</span>
+                                {% endif %}
+                                {% if product.stock_quantity <= 5 and product.stock_quantity > 0 %}
+                                    <span class="badge badge-warning">Low Stock</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="product-info">
+                            <div class="product-category">{{ product.category_name or 'Uncategorized' }}</div>
+                            <h3 class="product-name">{{ product.name }}</h3>
+                            <p class="product-description">{{ product.short_description or product.description[:100] }}...</p>
+                            
+                            <div class="product-price">
+                                {% if product.sale_price %}
+                                    <span class="original-price">₹{{ "%.0f"|format(product.price * 83) }}</span>
+                                    <span class="sale-price">₹{{ "%.0f"|format(product.sale_price * 83) }}</span>
+                                {% else %}
+                                    <span class="price">₹{{ "%.0f"|format(product.price * 83) }}</span>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="product-stock">
+                                {% if product.stock_quantity > 0 %}
+                                    <div class="stock-status in-stock">
+                                        <i class="fas fa-check-circle"></i>
+                                        {% if product.stock_quantity <= 5 %}
+                                            Only {{ product.stock_quantity }} left
+                                        {% else %}
+                                            In Stock ({{ product.stock_quantity }})
+                                        {% endif %}
+                                    </div>
+                                {% else %}
+                                    <div class="stock-status out-of-stock">
+                                        <i class="fas fa-times-circle"></i>
+                                        Out of Stock
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="product-actions">
+                                <a href="{{ url_for('product_detail', slug=product.slug) }}" class="btn btn-outline">
+                                    <i class="fas fa-eye"></i> View
+                                </a>
+                                
+                                {% if session.username %}
+                                    {% if product.stock_quantity > 0 %}
+                                        <a href="{{ url_for('add_to_cart', product_id=product.id) }}" class="btn btn-primary">
+                                            <i class="fas fa-shopping-cart"></i> Add to Cart
+                                        </a>
+                                    {% else %}
+                                        <button class="btn btn-ghost" disabled>
+                                            <i class="fas fa-times"></i> Out of Stock
+                                        </button>
+                                    {% endif %}
+                                {% else %}
+                                    <a href="{{ url_for('auth.login', next=url_for('add_to_cart', product_id=product.id)) }}" class="btn btn-primary">
+                                        <i class="fas fa-sign-in-alt"></i> Login to Buy
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Pagination -->
+            {% if pagination and pagination.pages > 1 %}
+                <div class="pagination">
+                    {% if pagination.has_prev %}
+                        <a href="{{ url_for('shop', page=pagination.prev_num, **request.args) }}" class="page-link">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    {% endif %}
+                    
+                    {% for page_num in pagination.iter_pages() %}
+                        {% if page_num %}
+                            {% if page_num != pagination.page %}
+                                <a href="{{ url_for('shop', page=page_num, **request.args) }}" class="page-link">
+                                    {{ page_num }}
+                                </a>
+                            {% else %}
+                                <span class="page-link active">{{ page_num }}</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="page-link">...</span>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if pagination.has_next %}
+                        <a href="{{ url_for('shop', page=pagination.next_num, **request.args) }}" class="page-link">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% else %}
+            <!-- No Products Found -->
+            <div class="text-center">
+                <div class="empty-state">
+                    <i class="fas fa-search" style="font-size: 4rem; color: var(--on-surface-variant); margin-bottom: var(--spacing-lg);"></i>
+                    <h3>No products found</h3>
+                    <p>Try adjusting your search criteria or browse our full collection.</p>
+                    <a href="{{ url_for('shop') }}" class="btn btn-primary">
+                        <i class="fas fa-store"></i> Browse All Products
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Categories Section -->
+{% if categories and not request.args.get('category') %}
+<section class="section" style="background: var(--surface-variant);">
+    <div class="container">
+        <div class="section-header text-center mb-4">
+            <h2>Shop by Category</h2>
+            <p>Find the perfect candle for your mood and space.</p>
+        </div>
+        
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+            {% for category in categories %}
+                <div class="card text-center">
+                    <div class="card-body">
+                        <div class="category-icon mb-2">
+                            <i class="fas fa-candle" style="font-size: 2rem; color: var(--primary-color);"></i>
+                        </div>
+                        <h4>{{ category.name }}</h4>
+                        <p class="text-sm">{{ category.description[:50] }}...</p>
+                        <a href="{{ url_for('shop', category=category.name) }}" class="btn btn-outline btn-small mt-2">
+                            Browse
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<style>
+/* Results Header */
+.results-header {
+    border-bottom: 1px solid var(--outline);
+    padding-bottom: var(--spacing-lg);
+}
+
+/* Empty State */
+.empty-state {
+    padding: var(--spacing-3xl) 0;
+}
+
+.empty-state h3 {
+    color: var(--on-surface);
+    margin-bottom: var(--spacing-md);
+}
+
+.empty-state p {
+    color: var(--on-surface-variant);
+    margin-bottom: var(--spacing-xl);
+}
+
+/* Badge for low stock */
+.badge-warning {
+    background: var(--warning);
+    color: white;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .search-container {
+        flex-direction: column;
+        gap: var(--spacing-md);
+    }
+    
+    .search-input,
+    .filter-select {
+        width: 100%;
+    }
+    
+    .results-header {
+        flex-direction: column;
+        gap: var(--spacing-md);
+        align-items: flex-start;
+    }
+}
+
+/* Additional utility classes */
+.xl\\:grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+@media (max-width: 1280px) {
+    .xl\\:grid-cols-4 { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 1024px) {
+    .xl\\:grid-cols-4 { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 640px) {
+    .xl\\:grid-cols-4 { grid-template-columns: 1fr; }
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 2rem;
+    justify-content: center;
+}
+.product-card {
+    max-width: 340px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: box-shadow 0.2s, transform 0.2s;
+}
+.product-card:hover {
+    box-shadow: 0 8px 32px rgba(0,0,0,0.13);
+    transform: translateY(-4px) scale(1.03);
+}
+.product-image {
+    width: 100%;
+    height: 220px;
+    background: #f6f6f6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.product-info {
+    padding: 1.2rem 1.5rem 1.5rem 1.5rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+}
+.product-name {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+.product-description {
+    font-size: 0.95rem;
+    color: #666;
+    margin-bottom: 1rem;
+}
+.product-price {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 0.7rem;
+}
+.product-actions {
+    margin-top: auto;
+    display: flex;
+    gap: 0.5rem;
+}
+@media (max-width: 600px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+    .product-card {
+        max-width: 100%;
+    }
+}
+</style>
+{% endblock %}

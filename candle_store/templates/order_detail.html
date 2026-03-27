@@ -1,0 +1,336 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+    <div class="order-detail-page">
+        <div class="breadcrumb">
+            <a href="{{ url_for('my_orders') }}">← Back to My Orders</a>
+        </div>
+        
+        <div class="order-header">
+            <h1>Order #{{ order.order_number }}</h1>
+            <div class="order-meta">
+                <span class="order-date">Placed on {{ order.created_at.strftime('%B %d, %Y') if order.created_at else 'N/A' }}</span>
+                <span class="order-status status-{{ order.status }}">{{ order.status|title }}</span>
+            </div>
+        </div>
+
+        <div class="order-content">
+            <div class="order-info-section">
+                <h2>Order Information</h2>
+                <div class="info-grid">
+                    <div class="info-card">
+                        <h3>Shipping Address</h3>
+                        <p>{{ order.shipping_address }}</p>
+                    </div>
+                    <div class="info-card">
+                        <h3>Customer Details</h3>
+                        <p><strong>Name:</strong> {{ order.customer_name }}</p>
+                        <p><strong>Email:</strong> {{ order.customer_email }}</p>
+                        {% if order.customer_phone %}
+                        <p><strong>Phone:</strong> {{ order.customer_phone }}</p>
+                        {% endif %}
+                    </div>
+                    {% if order.notes %}
+                    <div class="info-card">
+                        <h3>Order Notes</h3>
+                        <p>{{ order.notes }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="order-items-section">
+                <h2>Order Items</h2>
+                <div class="order-items">
+                    {% for item in order_items %}
+                    <div class="order-item">
+                        <div class="item-image">
+                            <img src="{{ url_for('static', filename=item.product_name + '.jpg') }}" 
+                                 alt="{{ item.product_name }}"
+                                 onerror="this.src='{{ url_for('static', filename='images/placeholder.jpg') }}'">
+                        </div>
+                        <div class="item-details">
+                            <h3>{{ item.product_name }}</h3>
+                            <p class="item-quantity">Quantity: {{ item.quantity }}</p>
+                            <p class="item-price">₹{{ "%.2f"|format(item.unit_price * 83) }} each</p>
+                        </div>
+                        <div class="item-total">
+                            <span class="total-price">₹{{ "%.2f"|format(item.total_price * 83) }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="order-summary-section">
+                <h2>Order Summary</h2>
+                <div class="summary-card">
+                    <div class="summary-row">
+                        <span>Subtotal:</span>
+                        <span>₹{{ "%.2f"|format(order.subtotal * 83) }}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Tax:</span>
+                        <span>₹{{ "%.2f"|format(order.tax_amount * 83) }}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Shipping:</span>
+                        <span>₹{{ "%.2f"|format(order.shipping_amount * 83) }}</span>
+                    </div>
+                    <div class="summary-row total">
+                        <span>Total:</span>
+                        <span>₹{{ "%.2f"|format(order.total * 83) }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.order-detail-page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: var(--spacing-xl) var(--spacing-md);
+}
+
+.breadcrumb {
+    margin-bottom: var(--spacing-lg);
+}
+
+.breadcrumb a {
+    color: var(--primary-color);
+    text-decoration: none;
+    font-weight: var(--font-weight-medium);
+    transition: color var(--transition-fast);
+}
+
+.breadcrumb a:hover {
+    color: var(--primary-dark);
+}
+
+.order-header {
+    background: var(--gradient-warm);
+    padding: var(--spacing-2xl);
+    border-radius: var(--radius-xl);
+    margin-bottom: var(--spacing-2xl);
+    text-align: center;
+    color: var(--gray-900);
+}
+
+.order-header h1 {
+    margin-bottom: var(--spacing-md);
+    color: var(--gray-900);
+}
+
+.order-meta {
+    display: flex;
+    justify-content: center;
+    gap: var(--spacing-xl);
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.order-date {
+    color: var(--gray-700);
+    font-weight: var(--font-weight-medium);
+}
+
+.order-status {
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-radius: var(--radius-md);
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+    font-size: var(--font-size-sm);
+    letter-spacing: var(--letter-spacing-wide);
+}
+
+.status-pending { background: var(--warning-light); color: var(--warning-dark); }
+.status-confirmed { background: var(--info-light); color: var(--info-dark); }
+.status-processing { background: var(--secondary-light); color: var(--secondary-dark); }
+.status-shipped { background: var(--primary-light); color: var(--primary-dark); }
+.status-delivered { background: var(--success-light); color: var(--success-dark); }
+.status-cancelled { background: var(--error-light); color: var(--error-dark); }
+
+.order-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xl);
+}
+
+.order-info-section h2,
+.order-items-section h2,
+.order-summary-section h2 {
+    margin-bottom: var(--spacing-lg);
+    color: var(--gray-800);
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-semibold);
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: var(--spacing-lg);
+}
+
+.info-card {
+    background: var(--surface-color);
+    padding: var(--spacing-xl);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--outline);
+    box-shadow: var(--shadow-sm);
+}
+
+.info-card h3 {
+    margin-bottom: var(--spacing-md);
+    color: var(--primary-color);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+}
+
+.info-card p {
+    margin-bottom: var(--spacing-sm);
+    color: var(--gray-700);
+    line-height: var(--line-height-relaxed);
+}
+
+.order-items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.order-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-lg);
+    padding: var(--spacing-lg);
+    background: var(--surface-color);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--outline);
+    box-shadow: var(--shadow-sm);
+}
+
+.item-image {
+    flex-shrink: 0;
+    width: 80px;
+    height: 80px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--outline);
+}
+
+.item-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.item-details {
+    flex: 1;
+}
+
+.item-details h3 {
+    margin-bottom: var(--spacing-xs);
+    color: var(--gray-800);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+}
+
+.item-quantity {
+    color: var(--gray-600);
+    font-size: var(--font-size-sm);
+    margin-bottom: var(--spacing-xs);
+}
+
+.item-price {
+    color: var(--primary-color);
+    font-weight: var(--font-weight-medium);
+}
+
+.item-total {
+    text-align: right;
+}
+
+.total-price {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--primary-color);
+}
+
+.summary-card {
+    background: var(--surface-color);
+    padding: var(--spacing-xl);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--outline);
+    box-shadow: var(--shadow-sm);
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--spacing-sm) 0;
+    border-bottom: 1px solid var(--outline);
+}
+
+.summary-row:last-child {
+    border-bottom: none;
+}
+
+.summary-row span:first-child {
+    color: var(--gray-600);
+    font-weight: var(--font-weight-medium);
+}
+
+.summary-row span:last-child {
+    color: var(--gray-800);
+    font-weight: var(--font-weight-semibold);
+}
+
+.summary-row.total {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--gray-900);
+    border-top: 2px solid var(--outline);
+    padding-top: var(--spacing-md);
+    margin-top: var(--spacing-sm);
+}
+
+.summary-row.total span:last-child {
+    color: var(--primary-color);
+    font-size: var(--font-size-xl);
+}
+
+@media (max-width: 768px) {
+    .order-detail-page {
+        padding: var(--spacing-lg) var(--spacing-sm);
+    }
+    
+    .order-header {
+        padding: var(--spacing-xl);
+    }
+    
+    .order-meta {
+        flex-direction: column;
+        gap: var(--spacing-md);
+    }
+    
+    .order-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--spacing-md);
+    }
+    
+    .item-total {
+        text-align: left;
+        width: 100%;
+    }
+    
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %} 
