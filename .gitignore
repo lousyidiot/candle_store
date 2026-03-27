@@ -1,0 +1,20 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE
+.idea/
+
+# Uploads (user data)
+candle_store/static/uploads/
+
+# Coverage
+.coverage
+htmlcov/
+coverage.xml
